@@ -2,42 +2,49 @@
 //  texture-porting.c
 //  scrcpy-module
 //
-//  In v4.0, the YUV-upload path moved from display.c to texture.c. We
-//  hijack SDL_UpdateYUVTexture so the hardware-decoded path can skip the
-//  CPU-side upload to an SDL texture (the frame is being rendered through
-//  AVSampleBufferDisplayLayer in the iOS app layer).
+//  Up to v4.0 this hijacked SDL_UpdateYUVTexture inside texture.c so
+//  the hardware-decoded path could skip the CPU-side SDL upload (the
+//  frame is rendered through AVSampleBufferDisplayLayer in the iOS
+//  app layer, fed by decoder-porting.c).
 //
-//  Created by Ethan in 2026 for the v4.0 upgrade.
-//  Replaces the old porting/src/display-porting.c.
+//  v5.0 split texture upload into interop backends
+//  (interop/interop_software.c etc.): SDL_UpdateYUVTexture is no
+//  longer called from texture.c, and sc_texture_prepare() rejects
+//  VideoToolbox frames when the active interop is the software one
+//  (which is what the iOS build uses, meson -Dvideotoolbox=false).
 //
-
-#include <SDL3/SDL.h>
+//  So hijack at the texture level instead: when hardware decoding is
+//  enabled, prepare/update are no-ops reporting success — the display
+//  layer already has the frame. When it is disabled, fall through to
+//  upstream, which uploads YUV frames via the software interop.
+//
 
 int ScrcpyEnableHardwareDecoding(void);
 
-static bool SDL_UpdateYUVTexture_hijack(SDL_Texture *texture,
-                                        const SDL_Rect *rect,
-                                        const Uint8 *Yplane, int Ypitch,
-                                        const Uint8 *Uplane, int Upitch,
-                                        const Uint8 *Vplane, int Vpitch);
-
-#define SDL_UpdateYUVTexture(...) SDL_UpdateYUVTexture_hijack(__VA_ARGS__)
+#define sc_texture_prepare(...) sc_texture_prepare_orig(__VA_ARGS__)
+#define sc_texture_update(...)  sc_texture_update_orig(__VA_ARGS__)
 
 #include "texture.c"
 
-#undef SDL_UpdateYUVTexture
+#undef sc_texture_prepare
+#undef sc_texture_update
 
-static bool
-SDL_UpdateYUVTexture_hijack(SDL_Texture *texture,
-                            const SDL_Rect *rect,
-                            const Uint8 *Yplane, int Ypitch,
-                            const Uint8 *Uplane, int Upitch,
-                            const Uint8 *Vplane, int Vpitch)
-{
+bool
+sc_texture_prepare_orig(struct sc_texture *tex, const AVFrame *frame);
+bool
+sc_texture_prepare(struct sc_texture *tex, const AVFrame *frame) {
     if (ScrcpyEnableHardwareDecoding() >= 1) {
-        // For hardware decoding with layer render, we skip the SDL upload.
         return true;
     }
-    return SDL_UpdateYUVTexture(texture, rect, Yplane, Ypitch,
-                                Uplane, Upitch, Vplane, Vpitch);
+    return sc_texture_prepare_orig(tex, frame);
+}
+
+bool
+sc_texture_update_orig(struct sc_texture *tex, const AVFrame *frame);
+bool
+sc_texture_update(struct sc_texture *tex, const AVFrame *frame) {
+    if (ScrcpyEnableHardwareDecoding() >= 1) {
+        return true;
+    }
+    return sc_texture_update_orig(tex, frame);
 }

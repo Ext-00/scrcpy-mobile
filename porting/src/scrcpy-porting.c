@@ -15,7 +15,6 @@ static bool SDL_Init_hijack(SDL_InitFlags flags);
 #define sc_server_start(...)    sc_server_start_hijack(__VA_ARGS__)
 #define sc_server_join(...)     sc_server_join_hijack(__VA_ARGS__)
 #define sc_server_destroy(...)  sc_server_destroy_hijack(__VA_ARGS__)
-//#define sc_delay_buffer_init(...)     sc_delay_buffer_init_hijack(__VA_ARGS__)
 #define SDL_Init(f)     SDL_Init_hijack(f)
 
 #include "scrcpy.c"
@@ -24,7 +23,6 @@ static bool SDL_Init_hijack(SDL_InitFlags flags);
 #undef sc_server_start
 #undef sc_server_join
 #undef sc_server_destroy
-//#undef sc_delay_buffer_init
 #undef SDL_Init
 
 __attribute__((weak))
@@ -212,19 +210,6 @@ sc_server_destroy_hijack(struct sc_server *server) {
         g_server_started = false;
     }
 }
-
-// Handle sc_delay_buffer_init to reset deley_buffer stopped status
-// this can fix the issue: cannot continue video and audio buffer after re-connect
-// TODO: Temperary disable this fix, need to find a better way to fix this issue
-//void
-//sc_delay_buffer_init(struct sc_delay_buffer *db, sc_tick delay,
-//                            bool first_frame_asap);
-//void
-//sc_delay_buffer_init_hijack(struct sc_delay_buffer *db, sc_tick delay,
-//                     bool first_frame_asap) {
-//    sc_delay_buffer_init(db, delay, first_frame_asap);
-//    db->stopped = false;
-//}
 
 // Handle SDL_Init to post setup key window.
 // SDL3 changed SDL_Init to return bool (true on success) and take SDL_InitFlags.

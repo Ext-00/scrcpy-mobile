@@ -353,6 +353,12 @@ void ScrcpyTryResetVideo(void) {
         @"minSizeAlignment": @"--min-size-alignment",
         @"cameraTorch": @"--camera-torch",
         @"cameraZoom": @"--camera-zoom",
+        // v4.1 / v5.x new flags
+        @"ignoreVideoEncoderConstraints": @"--ignore-video-encoder-constraints",
+        @"vdName": @"--vd-name",
+        // --hwdec accepts auto/disabled on iOS; upstream VideoToolbox
+        // hwdec is not compiled in (custom display-layer path instead)
+        @"hwdecMode": @"--hwdec",
     };
     return supportedOptions[key] ?: nil;
 }

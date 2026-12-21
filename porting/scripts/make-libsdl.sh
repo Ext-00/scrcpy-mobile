@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build SDL3 3.4.8 as a static library for three iOS ABIs via CMake +
+# Build SDL3 3.4.22 as a static library for three iOS ABIs via CMake +
 # ios.toolchain.cmake. The previous SDL2 script drove xcodebuild against
 # SDL's bundled Xcode project; SDL3 only ships a framework target there, so
 # the project no longer has a "Static Library-iOS" scheme and we have to use
@@ -10,7 +10,7 @@
 set -e;
 set -x;
 
-SDL_TAG=release-3.4.8
+SDL_TAG=release-3.4.22
 DEPLOYMENT_TARGET=13.0
 
 OUTPUT=$(cd "$OUTPUT" && pwd);

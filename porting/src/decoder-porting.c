@@ -7,6 +7,7 @@
 
 #define avcodec_send_packet(...)        avcodec_send_packet_hijack(__VA_ARGS__)
 #define avcodec_receive_frame(...)        avcodec_receive_frame_hijack(__VA_ARGS__)
+#define avcodec_alloc_context3(...)     avcodec_alloc_context3_hijack(__VA_ARGS__)
 
 #include <time.h>
 
@@ -14,8 +15,45 @@
 
 #undef avcodec_receive_frame
 #undef avcodec_send_packet
+#undef avcodec_alloc_context3
 
 int ScrcpyEnableHardwareDecoding(void);
+
+// scrcpy v5.0 moved codec-context allocation from demuxer.c to
+// decoder.c (sc_decoder_create_context) and added its own hwdec layer.
+// The iOS build does not use upstream hwdec/interop rendering: frames
+// are handed to AVSampleBufferDisplayLayer by
+// avcodec_receive_frame_hijack below, and texture-porting.c skips the
+// SDL texture import. So keep injecting the VideoToolbox device here,
+// exactly as demuxer-porting.c did up to v4.0, and configure meson
+// with -Dvideotoolbox=false so upstream hwdec stays in software mode
+// (hw_type == AV_HWDEVICE_TYPE_NONE, sc_hwdec_configure is a no-op).
+AVCodecContext *avcodec_alloc_context3(const AVCodec *codec);
+AVCodecContext *avcodec_alloc_context3_hijack(const AVCodec *codec) {
+    AVCodecContext *context = avcodec_alloc_context3(codec);
+    if (!context) {
+        return NULL;
+    }
+
+    if (context->codec_type != AVMEDIA_TYPE_VIDEO ||
+        ScrcpyEnableHardwareDecoding() == 0) {
+        return context;
+    }
+
+    context->hw_device_ctx = av_hwdevice_ctx_alloc(AV_HWDEVICE_TYPE_VIDEOTOOLBOX);
+    if (!context->hw_device_ctx) {
+        avcodec_free_context(&context);
+        return NULL;
+    }
+
+    if (av_hwdevice_ctx_init(context->hw_device_ctx) < 0) {
+        av_buffer_unref(&context->hw_device_ctx);
+        avcodec_free_context(&context);
+        return NULL;
+    }
+
+    return context;
+}
 void ScrcpyTryResetVideo(void);
 bool GetUpdateApplicationBackgroundState(bool update);
 int avcodec_send_packet(AVCodecContext *avctx, const AVPacket *avpkt);

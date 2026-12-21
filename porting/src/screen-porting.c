@@ -11,7 +11,8 @@
 //   - sc_screen->display.renderer flattened to sc_screen->renderer.
 //   - SDL_CLIPBOARDUPDATE renamed to SDL_EVENT_CLIPBOARD_UPDATE.
 //   - SDL_SetWindowFullscreen now takes a bool and returns bool.
-//   - sc_screen_handle_event's second argument is `const SDL_Event *`.
+//   - sc_screen_handle_event's second argument is `const SDL_Event *`
+//     (v5.1: it also returns bool, false = quit requested).
 //
 
 #include "stdbool.h"
@@ -165,21 +166,21 @@ sc_screen_log_geometry_if_changed(struct sc_screen *screen) {
          overflow ? "  <-- OVERFLOW" : "");
 }
 
-void
+bool
 sc_screen_handle_event(struct sc_screen *screen, const SDL_Event *event) {
     // Handle Clipboard Event to Sync Clipboard to Remote
     if (event->type == SDL_EVENT_CLIPBOARD_UPDATE) {
         char *text = SDL_GetClipboardText();
         if (!text) {
             LOGW("Could not get clipboard text: %s", SDL_GetError());
-            return;
+            return true;
         }
 
         char *text_dup = strdup(text);
         SDL_free(text);
         if (!text_dup) {
             LOGW("Could not strdup input text");
-            return;
+            return true;
         }
 
         struct sc_control_msg msg;
@@ -191,17 +192,18 @@ sc_screen_handle_event(struct sc_screen *screen, const SDL_Event *event) {
         if (!sc_controller_push_msg(screen->im.controller, &msg)) {
             free(text_dup);
             LOGW("Could not request 'set device clipboard'");
-            return;
+            return true;
         }
-        return;
+        return true;
     }
 
-    sc_screen_handle_event_hijack(screen, event);
+    bool handled = sc_screen_handle_event_hijack(screen, event);
 
     // Sample geometry after upstream has processed the event (a resize or
     // rotation updates screen->rect in there). Cheap: two float compares in the
     // common case, and it only logs on an actual change.
     sc_screen_log_geometry_if_changed(screen);
+    return handled;
 }
 
 void SDL_DestroyWindow(SDL_Window *window);

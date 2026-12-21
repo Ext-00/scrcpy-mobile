@@ -2,7 +2,7 @@ all: adb-mobile libsdl ffmpeg scrcpy scrcpy-server ish
 
 scrcpy-config:
 	cd ../scrcpy && PKG_CONFIG_PATH=$$PWD/../porting/libs/lib/pkgconfig:$$PKG_CONFIG_PATH \
-		meson setup x --reconfigure --buildtype=release --strip -Db_lto=true -Dusb=false
+		meson setup x --reconfigure --buildtype=release --strip -Db_lto=true -Dusb=false -Dv4l2=false -Dvaapi=false -Dd3d11va=false -Dvideotoolbox=false
 
 mkdir-output:
 	[[ ! -d libs ]] && mkdir -pv libs || echo ""
@@ -41,9 +41,9 @@ scrcpy: scrcpy-config mkdir-output
 
 scrcpy-server:
 	set -x && \
-	export SCRCPY_VERSION=4.0 && \
-	export ANDROID_SDK_ROOT=~/Library/Android/sdk && \
-	export JAVA_HOME="/opt/homebrew/opt/openjdk@17" && \
+	export SCRCPY_VERSION=5.1 && \
+	export ANDROID_SDK_ROOT="$${ANDROID_SDK_ROOT:-$$HOME/Library/Android/sdk}" && \
+	export JAVA_HOME="$${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}" && \
 	export PATH="$$JAVA_HOME/bin:$$PATH" && \
 	cd server && rm -rf scrcpy-* && \
 	curl -o scrcpy.zip -L https://github.com/Genymobile/scrcpy/archive/refs/tags/v$$SCRCPY_VERSION.zip && \

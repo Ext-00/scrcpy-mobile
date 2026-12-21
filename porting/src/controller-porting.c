@@ -38,10 +38,12 @@ bool sc_controller_push_msg(struct sc_controller *controller,
         
         // x/y exceed max frame size
         struct sc_screen *screen = sc_screen_current_screen(NULL);
-        if (screen != NULL) {
-            struct sc_size screen_size;
-            screen_size.width = screen->frame->width;
-            screen_size.height = screen->frame->height;
+        if (screen != NULL && screen->frame_size.width > 0
+                && screen->frame_size.height > 0) {
+            // frame_size, not frame->width/height: screen->frame is
+            // only allocated once video starts and holds no valid
+            // dimensions before the first frame.
+            struct sc_size screen_size = screen->frame_size;
 
 			msg->inject_touch_event.position.point.x = MIN(msg->inject_touch_event.position.point.x, screen_size.width);
             msg->inject_touch_event.position.point.y = MIN(msg->inject_touch_event.position.point.y, screen_size.height);

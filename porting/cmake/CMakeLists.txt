@@ -7,7 +7,7 @@ add_library( # Sets the name of the library.
         scrcpy
         # Sets the library as a shared library.
         STATIC
-        # Sources of scrcpy v4.0
+        # Sources of scrcpy v5.1
         ../../scrcpy/app/src/control_msg.c
         # display.c was removed in v4.0 (folded into screen.c + texture.c);
         # the porting equivalents now live in screen-porting.c / texture-porting.c.
@@ -25,8 +25,16 @@ add_library( # Sets the name of the library.
         # ../../scrcpy/app/src/controller.c
         ../src/controller-porting.c
         ../../scrcpy/app/src/recorder.c
-        # ../../scrcpy/app/src/demuxer.c
-        ../src/demuxer-porting.c
+        ../../scrcpy/app/src/demuxer.c
+        # v5.0 hardware decoding: hwdec + interop. The iOS build keeps the
+        # custom VideoToolbox -> AVSampleBufferDisplayLayer path (see
+        # decoder-porting.c / texture-porting.c), so only the software
+        # interop is compiled and meson is configured with
+        # -Dvideotoolbox=false (see porting/Makefile scrcpy-config).
+        ../../scrcpy/app/src/hwdec.c
+        ../../scrcpy/app/src/interop/interop.c
+        ../../scrcpy/app/src/interop/interop_software.c
+        # egl.c is only used by interop_vaapi (Linux), not compiled on iOS.
         ../../scrcpy/app/src/cli.c
         ../../scrcpy/app/src/receiver.c
         ../../scrcpy/app/src/compat.c
@@ -108,7 +116,7 @@ add_library( # Sets the name of the library.
         ../src/audio_player-porting.c
         ../../scrcpy/app/src/options.c
         ../../scrcpy/app/src/keyboard_sdk.c
-        ../../scrcpy/app/src/delay_buffer.c
+        ../../scrcpy/app/src/video_regulator.c
         ../../scrcpy/app/src/mouse_capture.c
         )
 
@@ -130,7 +138,7 @@ target_compile_options(
 
 target_link_options(scrcpy
         PRIVATE
-        ../../output/iphone/libSDL2.a
+        ../../output/iphone/libSDL3.a
         ../../output/iphone/libswscale.a
         ../../output/iphone/libswresample.a
         ../../output/iphone/libavutil.a
@@ -145,7 +153,7 @@ set(CMAKE_XCODE_ATTRIBUTE_CLANG_CXX_LANGUAGE_STANDARD "c++0x")
 
 #set_target_properties(scrcpy
 #        PROPERTIES
-#        STATIC_LIBRARY_FLAGS "../../output/iphone/libSDL2.a \
+#        STATIC_LIBRARY_FLAGS "../../output/iphone/libSDL3.a \
 #        ../../output/iphone/libswscale.a        \
 #        ../../output/iphone/libswresample.a     \
 #        ../../output/iphone/libavutil.a         \

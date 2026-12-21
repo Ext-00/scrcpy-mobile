@@ -1,6 +1,6 @@
---- /var/folders/hr/xw76b5ps73n6t_4n674pt1qc0000gn/T/tmp.zrLsNIS6Zh	2026-05-23 23:22:09
-+++ server/src/main/java/com/genymobile/scrcpy/control/Controller.java	2026-05-23 23:22:00
-@@ -101,6 +101,11 @@
+--- a/server/src/main/java/com/genymobile/scrcpy/control/Controller.java (scrcpy v5.1)
++++ b/server/src/main/java/com/genymobile/scrcpy/control/Controller.java (porting patch)
+@@ -103,6 +103,11 @@
      private final Object displayDataAvailable = new Object(); // condition variable
  
      private long lastTouchDown;
@@ -12,7 +12,7 @@
      private final PointersState pointersState = new PointersState();
      private final MotionEvent.PointerProperties[] pointerProperties = new MotionEvent.PointerProperties[PointersState.MAX_POINTERS];
      private final MotionEvent.PointerCoords[] pointerCoords = new MotionEvent.PointerCoords[PointersState.MAX_POINTERS];
-@@ -241,7 +246,13 @@
+@@ -243,7 +248,13 @@
  
          boolean alive = true;
          while (!Thread.currentThread().isInterrupted() && alive) {
@@ -27,7 +27,7 @@
          }
      }
  
-@@ -544,6 +555,7 @@
+@@ -549,6 +560,7 @@
          if (pointerCount == 1) {
              if (action == MotionEvent.ACTION_DOWN) {
                  lastTouchDown = now;
@@ -35,7 +35,7 @@
              }
          } else {
              // secondary pointers must use ACTION_POINTER_* ORed with the pointerIndex
-@@ -610,8 +622,16 @@
+@@ -615,8 +627,16 @@
              }
          }
  
@@ -53,7 +53,7 @@
          return Device.injectEvent(event, targetDisplayId, Device.INJECT_MODE_ASYNC);
      }
  
-@@ -839,9 +859,7 @@
+@@ -844,9 +864,7 @@
                  if (timeout < 0) {
                      return null;
                  }
